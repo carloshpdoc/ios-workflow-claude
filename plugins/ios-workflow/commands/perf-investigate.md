@@ -1,17 +1,19 @@
 # Perf / Leak Investigation
 
-Drive an iOS performance or memory-leak investigation on {{APP}} using Memory Graph + Time Profiler. Enforce data-before-architecture and stacked PRs.
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
+Drive an iOS performance or memory-leak investigation on <scheme> using Memory Graph + Time Profiler. Enforce data-before-architecture and stacked PRs.
 
 ## Usage
 
 ```
-/perf-investigate <symptom or {{TICKET_PREFIX}}-XXXX>
+/perf-investigate <symptom or <JIRA_KEY>-XXXX>
 ```
 
 **Examples:**
 ```
 /perf-investigate <Feature> place-details opens are slow after 15 cycles
-/perf-investigate {{TICKET_PREFIX}}-XXXX
+/perf-investigate <JIRA_KEY>-XXXX
 /perf-investigate Explore tab leaks BSPlaceDetailVMV3
 ```
 
@@ -59,7 +61,7 @@ xcrun xctrace export --input ~/Desktop/X.trace \
 
 Use the Python parser pattern at `/tmp/tti-analysis/analyze3.py` (or write a fresh one) to:
 - Filter to Main Thread samples
-- Group by binary, then by inclusive frame in the `{{APP}}` binary
+- Group by binary, then by inclusive frame in the `<scheme>` binary
 - Print top-20 hot frames
 
 ### Phase 3 — Identify root cause
@@ -68,9 +70,9 @@ Look for these patterns first (based on past iOS investigations):
 
 | Pattern | Hint |
 |---|---|
-| `*Context.make` factory NOT going through a shared ViewModel cache while siblings use it | Compare entry points in your `<Feature>Factory.swift`: outlier features bypass the cache and re-create ViewModels on every push. Tracked as {{TICKET_PREFIX}}-XXXX. |
-| `CTTelephonyNetworkInfo.__allocating_init` in top-N inclusive | Per-instance network/connectivity checker being re-allocated. Promote to a `.shared` singleton ({{TICKET_PREFIX}}-XXXX). |
-| ROOT CYCLE through `TagIndexProjection<Int>` in a SwiftUI carousel | `.tag()` on ForEach items, closures capturing `self`. Convert closures to `static func` + `[weak]` ({{TICKET_PREFIX}}-XXXX). |
+| `*Context.make` factory NOT going through a shared ViewModel cache while siblings use it | Compare entry points in your `<Feature>Factory.swift`: outlier features bypass the cache and re-create ViewModels on every push. Tracked as <JIRA_KEY>-XXXX. |
+| `CTTelephonyNetworkInfo.__allocating_init` in top-N inclusive | Per-instance network/connectivity checker being re-allocated. Promote to a `.shared` singleton (<JIRA_KEY>-XXXX). |
+| ROOT CYCLE through `TagIndexProjection<Int>` in a SwiftUI carousel | `.tag()` on ForEach items, closures capturing `self`. Convert closures to `static func` + `[weak]` (<JIRA_KEY>-XXXX). |
 | ROOT CYCLE involving `_ContiguousArrayStorage<Optional<...Coordinator...>>` or `SwiftUI.StoredLocation<Coordinator>` | `@State` reference type leaked via closure capturing `_state` wrapper. Use `[weak coord = self.coordinator]` not `[coordState = _coordinator]`. |
 | Cycle involving `UINavigationController.viewControllers ↔ host VC ↔ @State coordinator` | UIViewControllerRepresentable with fresh nav. Add `dismantleUIViewController` clearing `viewControllers`. |
 
@@ -79,7 +81,7 @@ If none match, document the new pattern at the end of this skill so future runs 
 ### Phase 4 — Fix and validate
 
 1. Apply the smallest possible fix targeting only the proven cycle/hot-frame.
-2. Build via `xcodebuild -scheme {{APP}} -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' build`.
+2. Build via `xcodebuild -scheme <scheme> -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' build`.
 3. Ask user to capture a fresh `.memgraph` / `.trace` after reproducing the same flow.
 4. Re-run Phase 2 analysis. Compare to baseline.
 5. Goal: target hot frame drops by ≥50% OR retain count drops to 0.
@@ -104,8 +106,8 @@ Then:
 ## Anti-patterns (block these)
 
 - **Wholesale `[weak self]` refactor across SwiftUI body.** Capturing `_state` / `_observed` property wrappers can paradoxically retain backing storage in escaped closures. Only weak-capture the closure proven by the memgraph to be the cycle root.
-- **Migrating presentation pattern (`fullScreenCover` ↔ `sheet` ↔ `bottomSheet`) without Time Profiler evidence that presentation is the bottleneck.** {{TICKET_PREFIX}}-XXXX wasted hours on a `.sheet` swap before the profiler showed the cause was a missing cache.
-- **Sizing the Jira at the size of the original plan.** Re-size DOWN once Time Profiler points at a smaller fix. The cache fix in {{TICKET_PREFIX}}-XXXX was sized 8 SP, delivered as 3.
+- **Migrating presentation pattern (`fullScreenCover` ↔ `sheet` ↔ `bottomSheet`) without Time Profiler evidence that presentation is the bottleneck.** <JIRA_KEY>-XXXX wasted hours on a `.sheet` swap before the profiler showed the cause was a missing cache.
+- **Sizing the Jira at the size of the original plan.** Re-size DOWN once Time Profiler points at a smaller fix. The cache fix in <JIRA_KEY>-XXXX was sized 8 SP, delivered as 3.
 
 ## When to escalate vs continue
 
@@ -116,4 +118,4 @@ Then:
 ## References
 
 - `reference_ios_leak_tooling.md` — tool capabilities and caveats
-- Past investigations: {{TICKET_PREFIX}}-XXXX (leak), {{TICKET_PREFIX}}-XXXX (cache), {{TICKET_PREFIX}}-XXXX (singleton)
+- Past investigations: <JIRA_KEY>-XXXX (leak), <JIRA_KEY>-XXXX (cache), <JIRA_KEY>-XXXX (singleton)

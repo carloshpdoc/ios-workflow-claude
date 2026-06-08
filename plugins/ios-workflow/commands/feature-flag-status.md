@@ -1,5 +1,7 @@
 # Feature Flag Cleanup Status
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Show the current feature flag cleanup progress.
 
 ## Steps
@@ -67,7 +69,7 @@ Show the recommended next flags to remove from the status file:
 
 ## Notes
 
-- Total flags are counted from `{{FLAG_KEY_FILE}}`
+- Total flags are counted from `<flag-key-file>`
 - Part of Firebase Feature Flags Maintenance initiative
 - See investigation files in `docs/feature-flags/issues/`
 - See review reports in `docs/feature-flags/reports/`

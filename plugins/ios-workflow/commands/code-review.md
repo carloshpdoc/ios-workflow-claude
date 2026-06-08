@@ -4,6 +4,8 @@ description: Review code quality applying DRY, SOLID, naming, and formatting sta
 usage: /code-review
 ---
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 # Code Quality Review
 
 You are performing a code quality review on new or modified files in the current branch.
@@ -55,10 +57,10 @@ Review all new and modified Swift files (excluding test files) in the current br
 - Never use hardcoded `Font.custom("GTUltra-...", size: N)` — use DS font modifiers instead
 - **How to find the right modifier:**
   1. Check `Modules/DS/Sources/DS/Font/Modifiers/FontScaleModifier.swift` for available ``<scale>Font()` (your design-system font scale modifiers)` View modifiers
-  2. Each modifier maps to a scale in `Modules/DS/Sources/DS/Font/Scale/{{FONT_SCALE_TYPE}}.swift` which defines the font family (via `CustomFont`) and size (via `{{FONT_SIZE_TYPE}}`)
+  2. Each modifier maps to a scale in `Modules/DS/Sources/DS/Font/Scale/<font-scale-tokens>.swift` which defines the font family (via `CustomFont`) and size (via `<font-size-tokens>`)
   3. Font families are defined in `Modules/DS/Sources/DS/Typography/FontProvider/CustomFont.swift`
-  4. Font sizes are defined in `Modules/DS/Sources/DS/Font/Size/{{FONT_SIZE_TYPE}}.swift`
-- To match a hardcoded font: find the `CustomFont` case matching the font name, then find the `{{FONT_SCALE_TYPE}}` case that combines that font with the target size
+  4. Font sizes are defined in `Modules/DS/Sources/DS/Font/Size/<font-size-tokens>.swift`
+- To match a hardcoded font: find the `CustomFont` case matching the font name, then find the `<font-scale-tokens>` case that combines that font with the target size
 - Flag any `Font.custom("GTUltra..."` usage and suggest the matching modifier
 
 ### Reuse UIComponents
@@ -67,9 +69,9 @@ Review all new and modified Swift files (excluding test files) in the current br
 - Pay special attention to `ButtonComponent` and its styles — prefer using or adding a `ButtonComponentStyle` case over custom `Button` implementations
 
 ### Localize Strings
-- All user-facing text must be in `{{APP}}/Resources/Localizable.strings`, not hardcoded in views
+- All user-facing text must be in `<scheme>/Resources/Localizable.strings`, not hardcoded in views
 - **How to localize a string:**
-  1. Add the key-value pair to `{{APP}}/Resources/Localizable.strings` using dot-notation matching the feature area:
+  1. Add the key-value pair to `<scheme>/Resources/Localizable.strings` using dot-notation matching the feature area:
      ```
      "FeatureName.elementName" = "The visible text";
      ```

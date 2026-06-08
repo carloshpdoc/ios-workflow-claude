@@ -1,5 +1,7 @@
 # Swift 6 Fix: $ARGUMENTS
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Apply Swift 6 strict concurrency fixes for the specified category.
 
 **Valid categories:** `config`, `mainactor`, `singletons`, `dispatch-queue`, `completion-handlers`, `sendable`, `delegates`
@@ -24,7 +26,7 @@ Foundation changes — run this FIRST before any other category.
    - If `targeted` already done: set to `complete`
 4. Lock any dependency versions still pinned to `master` / a moving branch (Swift 6 will break on unexpected upstream changes)
 5. Run `tuist generate --no-open`
-6. Build: `xcodebuild -scheme {{APP}} -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -quiet build`
+6. Build: `xcodebuild -scheme <scheme> -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -quiet build`
 7. If build fails, fix errors iteratively (max 10 iterations)
 8. Update `docs/swift6-migration-status.md` config checklist
 9. Commit with message: `[CHORE] Swift 6 migration: update Swift version and concurrency settings`
@@ -43,7 +45,7 @@ Add `@MainActor` to ViewModels that are `ObservableObject` subclasses.
 ### Steps
 1. Find all unannotated ViewModels:
    ```bash
-   grep -rl "class.*ViewModel.*ObservableObject" {{APP}}/ --include="*.swift" | while read f; do
+   grep -rl "class.*ViewModel.*ObservableObject" <scheme>/ --include="*.swift" | while read f; do
      grep -L "@MainActor" "$f"
    done
    ```
@@ -88,7 +90,7 @@ Protect mutable singletons with actor isolation or `@MainActor`.
 ### Steps
 1. List all singletons:
    ```bash
-   grep -rn "static let shared\|static var shared" {{APP}}/ --include="*.swift"
+   grep -rn "static let shared\|static var shared" <scheme>/ --include="*.swift"
    ```
 2. For each singleton:
    a. Read the file to understand thread access patterns
@@ -115,7 +117,7 @@ Replace `DispatchQueue.main.async` with structured concurrency.
 ### Steps
 1. Find all occurrences:
    ```bash
-   grep -rn "DispatchQueue\.main\.async" {{APP}}/ --include="*.swift"
+   grep -rn "DispatchQueue\.main\.async" <scheme>/ --include="*.swift"
    ```
 2. Group by file and context:
    - In ViewModels (already `@MainActor` after mainactor phase) → remove dispatch wrapper
@@ -141,7 +143,7 @@ Convert completion handler APIs to async/await.
 ### Steps
 1. Find all completion handlers:
    ```bash
-   grep -rn "completion:.*@escaping" {{APP}}/ --include="*.swift"
+   grep -rn "completion:.*@escaping" <scheme>/ --include="*.swift"
    ```
 2. For each function:
    a. Create async version:
@@ -174,7 +176,7 @@ Add `Sendable` conformance to types that cross concurrency boundaries.
 ### Steps
 1. Build with strict concurrency and collect "non-Sendable" warnings:
    ```bash
-   xcodebuild -scheme {{APP}} -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' \
+   xcodebuild -scheme <scheme> -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' \
      OTHER_SWIFT_FLAGS='-strict-concurrency=complete' build 2>&1 | grep "non-Sendable"
    ```
 2. Categorize each warning by the type that needs Sendable
@@ -197,7 +199,7 @@ Add actor isolation to delegate patterns.
 ### Steps
 1. Find all delegate patterns:
    ```bash
-   grep -rn "weak var.*delegate" {{APP}}/ --include="*.swift"
+   grep -rn "weak var.*delegate" <scheme>/ --include="*.swift"
    ```
 2. For each delegate protocol:
    a. Find the protocol definition
@@ -214,13 +216,13 @@ After completing fixes for any category:
 
 1. **Build verification:**
    ```bash
-   xcodebuild -scheme {{APP}} -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -quiet build
+   xcodebuild -scheme <scheme> -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -quiet build
    ```
    Must pass with 0 errors.
 
 2. **Test verification:**
    ```bash
-   xcodebuild test -scheme {{APP}} -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' 2>&1 | tail -20
+   xcodebuild test -scheme <scheme> -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' 2>&1 | tail -20
    ```
    Must pass with 0 failures.
 
@@ -234,7 +236,7 @@ After completing fixes for any category:
    - Add entry to Execution Log with: date, category, files changed, dev name, PR link
 
 5. **Update Notion:**
-   - Update the progress table in the [Swift 6 Migration Notion page]({{NOTION_SWIFT6_PAGE_URL}})
+   - Update the progress table in the [Swift 6 Migration Notion page](<notion-swift6-tracker-url>)
 
 6. **Commit and PR:**
    - Branch: `chore/swift6-<category>-batch-<N>`
@@ -259,7 +261,7 @@ Run categories in this order for best results:
 ## Notes
 
 - Status file: `docs/swift6-migration-status.md`
-- Analysis doc: [Notion — Swift 6 Migration]({{NOTION_SWIFT6_PAGE_URL}})
+- Analysis doc: [Notion — Swift 6 Migration](<notion-swift6-tracker-url>)
 - Keep PRs under 600 lines when possible — use batches
 - If a fix introduces too many cascading errors, revert and try a smaller batch
 - Swift 6.2 `defaultIsolation: MainActor` may obsolete the mainactor phase — check before starting

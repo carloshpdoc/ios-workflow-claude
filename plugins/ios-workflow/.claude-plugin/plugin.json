@@ -1,0 +1,13 @@
+{
+  "name": "ios-workflow",
+  "version": "0.2.0",
+  "description": "iOS workflow automation: Swift 6 migration, Apollo to native SDK removal, stacked PRs via gh CLI, Jira-driven PR opener, feature-flag cleanup, perf playbook, SwiftLint fixer. Project-specific values are auto-detected or asked at runtime - no setup required.",
+  "author": {
+    "name": "Carloshperc",
+    "email": "carloshenrique.pdoc@gmail.com"
+  },
+  "homepage": "https://github.com/carloshpdoc/ios-workflow-claude",
+  "repository": "https://github.com/carloshpdoc/ios-workflow-claude",
+  "license": "Apache-2.0",
+  "keywords": ["ios", "swift", "swift6", "apollo", "jira", "pr-workflow", "github-cli", "stacked-prs", "swiftlint"]
+}

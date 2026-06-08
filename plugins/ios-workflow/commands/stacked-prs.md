@@ -4,6 +4,8 @@ description: Create semantic commits split into stacked upstream PRs under 600 l
 usage: /stacked-prs
 ---
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 # Stacked PRs Workflow
 
 You are creating semantic commits and splitting them into stacked upstream PRs, each under 600 added lines.
@@ -52,9 +54,9 @@ If ambiguous, ask the user.
 
 ### Step 3: Determine Branch Naming
 
-- Use the current branch name as the base (e.g., `feature/{{TICKET_PREFIX}}-XXXX`)
+- Use the current branch name as the base (e.g., `feature/<JIRA_KEY>-XXXX`)
 - Subsequent branches append `-pt2`, `-pt3`, etc.
-- Example: `feature/{{TICKET_PREFIX}}-XXXX`, `feature/{{TICKET_PREFIX}}-XXXX-pt2`, `feature/{{TICKET_PREFIX}}-XXXX-pt3`
+- Example: `feature/<JIRA_KEY>-XXXX`, `feature/<JIRA_KEY>-XXXX-pt2`, `feature/<JIRA_KEY>-XXXX-pt3`
 
 ### Step 4: Create Commits and PRs
 
@@ -62,7 +64,7 @@ For each group, sequentially:
 
 1. **Create branch** (except for pt1 which uses the current branch):
    ```bash
-   git checkout -b feature/{{TICKET_PREFIX}}-XXXX-ptN
+   git checkout -b feature/<JIRA_KEY>-XXXX-ptN
    ```
 
 2. **Stage specific files**:
@@ -88,10 +90,10 @@ For each group, sequentially:
    git push -u origin <branch-name>
    ```
 
-5. **Create PR** using the {{APP}} template with `gh pr create`:
+5. **Create PR** using the <scheme> template with `gh pr create`:
    - pt1 targets `dev` (or the main branch)
    - pt2+ targets the previous branch in the chain
-   - Title format: `[TYPE][{{TICKET_PREFIX}}-XXXX] Description (ptN)`
+   - Title format: `[TYPE][<JIRA_KEY>-XXXX] Description (ptN)`
    - Body includes the full PR template from `/create-pr`
    - Add `--label "<selected-label>"` using the label chosen in Step 2.5
    - Add "Stacked PR chain" section in "Other information" listing all parts
@@ -103,8 +105,8 @@ Print a table with all created PRs:
 ```
 | PR | Branch | Base | Title | Lines |
 |---|---|---|---|---|
-| #XXXX | feature/{{TICKET_PREFIX}}-XXXX | dev | Description (pt1) | +NNN |
-| #XXXX | feature/{{TICKET_PREFIX}}-XXXX-pt2 | feature/{{TICKET_PREFIX}}-XXXX | Description (pt2) | +NNN |
+| #XXXX | feature/<JIRA_KEY>-XXXX | dev | Description (pt1) | +NNN |
+| #XXXX | feature/<JIRA_KEY>-XXXX-pt2 | feature/<JIRA_KEY>-XXXX | Description (pt2) | +NNN |
 ```
 
 ## PR Template

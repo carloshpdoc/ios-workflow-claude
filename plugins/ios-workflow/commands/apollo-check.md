@@ -1,5 +1,7 @@
 # Apollo Repository Investigation
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Investigate the Apollo repository **$ARGUMENTS** and produce a detailed investigation for migration.
 
 **Output:** This command creates an investigation file at `docs/apollo-removal/issues/$ARGUMENTS.md` that serves as the "issue" for this migration. The `/apollo-migrate` command will read this investigation before executing the fixed migration steps.
@@ -17,8 +19,8 @@ Grep: "$ARGUMENTS" in *.swift files
 ```
 
 Look specifically for:
-- `.graphql` file (query definition) - usually in `{{APP}}/Repositories/<Name>/` or `{{APP}}/Modules/<Feature>/Repository/`
-- `.graphql.swift` file (Apollo-generated types) - usually in `{{APP}}/Services/Apollo/API/`
+- `.graphql` file (query definition) - usually in `<scheme>/Repositories/<Name>/` or `<scheme>/Modules/<Feature>/Repository/`
+- `.graphql.swift` file (Apollo-generated types) - usually in `<scheme>/Services/Apollo/API/`
 - `Network*Repository.swift` (old implementation using Apollo)
 - Any existing new-pattern files (`*GraphQLDataSource.swift`, `*Query.swift`, etc.)
 - Fragment extension files (`*+Fragments.swift`)
@@ -72,8 +74,8 @@ For each consumer, trace the full instantiation chain back to the entry point (C
 
 **For each feature flag found**, document:
 - The flag key (e.g., `is_<feature>_available`)
-- Which `{{FLAG_KEY_ENUM}}` case it maps to
-- What the default value is (check `{{FLAG_DEFAULTS_FILE}}`)
+- Which `<flag-key-enum>` case it maps to
+- What the default value is (check `<flag-defaults-file>`)
 - Which code branch uses the repository (the `true` or `false` path)
 
 > **Why this matters:** If a repository is only used behind a feature flag that has been permanently disabled, the entire repository + consumer chain may be dead code. The user can validate this in Firebase Remote Config before deciding to **delete** instead of **migrate**, saving the full migration effort.
@@ -147,7 +149,7 @@ Create the file `docs/apollo-removal/issues/$ARGUMENTS.md` using the Write tool 
 | 1 | <path> | <how> | <which methods> | yes/no |
 
 ### Feature Flags
-| Flag Key | {{FLAG_KEY_ENUM}} | Default Value | Branch Using Repo | Status |
+| Flag Key | <flag-key-enum> | Default Value | Branch Using Repo | Status |
 |----------|-----------------|---------------|-------------------|--------|
 | <key or "None"> | <case name> | <true/false> | <true/false branch> | <active/disabled — check Firebase> |
 
@@ -183,10 +185,10 @@ Create the file `docs/apollo-removal/issues/$ARGUMENTS.md` using the Write tool 
 - `<path to *+Fragments.swift>` (if dead code)
 
 ### Tests to Write
-- `{{APP_TESTS}}/.../Mocks/Mock<Name>Repository.swift`
-- `{{APP_TESTS}}/.../<Name>RepositoryImplTests.swift`
-- `{{APP_TESTS}}/.../<Name>ViewModelTests.swift` (for each consumer ViewModel)
-- `{{APP_TESTS}}/.../<Name>ResponseMapperTests.swift` (if DataSource/Mapper pattern)
+- `<scheme>Tests/.../Mocks/Mock<Name>Repository.swift`
+- `<scheme>Tests/.../<Name>RepositoryImplTests.swift`
+- `<scheme>Tests/.../<Name>ViewModelTests.swift` (for each consumer ViewModel)
+- `<scheme>Tests/.../<Name>ResponseMapperTests.swift` (if DataSource/Mapper pattern)
 
 ### Risks & Notes
 - <Any special considerations, edge cases, or things to watch out for>

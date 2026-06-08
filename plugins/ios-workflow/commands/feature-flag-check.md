@@ -1,5 +1,7 @@
 # Feature Flag Investigation
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Investigate the feature flag **$ARGUMENTS** and produce a detailed investigation for removal.
 
 **Output:** Creates an investigation file at `docs/feature-flags/issues/$ARGUMENTS.md` that serves as the "issue" for this cleanup. The `/feature-flag-remove` command will read this investigation before executing the removal.
@@ -11,13 +13,13 @@ Investigate the feature flag **$ARGUMENTS** and produce a detailed investigation
 Search for the flag in RemoteConfig files:
 
 ```
-Grep: "$ARGUMENTS" in {{FLAG_KEY_FILE}}
-Grep: "$ARGUMENTS" in {{FLAG_DEFAULTS_FILE}}.swift
+Grep: "$ARGUMENTS" in <flag-key-file>
+Grep: "$ARGUMENTS" in <flag-defaults-file>.swift
 ```
 
 Document:
-- The exact case name in `{{FLAG_KEY_ENUM}}`
-- The default value from `{{FLAG_DEFAULTS_FILE}}`
+- The exact case name in `<flag-key-enum>`
+- The default value from `<flag-defaults-file>`
 - The value type (Bool, String, Int, etc.)
 
 ### 2. Find All Flag Usages
@@ -25,7 +27,7 @@ Document:
 Search for all code using this flag:
 
 ```
-Grep: "{{FLAG_KEY_ENUM}}.$ARGUMENTS" in *.swift
+Grep: "<flag-key-enum>.$ARGUMENTS" in *.swift
 Grep: ".$ARGUMENTS" in *.swift (for shorthand usage)
 Grep: the flag's string key in all files
 ```
@@ -76,7 +78,7 @@ Based on the flag's permanent value, identify:
 Search for tests that reference this flag:
 
 ```
-Grep: "$ARGUMENTS" in {{APP_TESTS}}/
+Grep: "$ARGUMENTS" in <scheme>Tests/
 Grep: MockRemoteConfig with flag setup
 ```
 
@@ -106,7 +108,7 @@ Create `docs/feature-flags/issues/$ARGUMENTS.md`:
 
 | Property | Value |
 |----------|-------|
-| {{FLAG_KEY_ENUM}} | `$ARGUMENTS` |
+| <flag-key-enum> | `$ARGUMENTS` |
 | Type | <Bool/String/Int> |
 | Default Value | <value> |
 | Production Value | <value> (verify in Firebase) |

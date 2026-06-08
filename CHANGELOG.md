@@ -6,6 +6,44 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-06-07
+
+Restructured into self-contained, installable plugins. **Breaking:** the `bootstrap.sh`
+copy + `{{PLACEHOLDER}}` templating workflow is removed - install via the plugin
+marketplace instead.
+
+### Added
+
+- **Per-plugin layout** under `plugins/<name>/`, each with its own `.claude-plugin/plugin.json`:
+  `plugins/xcode-build-suite/`, `plugins/ios-workflow/`, `plugins/claude-utilities/`.
+- **Isolated `source` paths** in `marketplace.json` (`./plugins/<name>`) so each plugin
+  installs from its own subdirectory (no more shared `source: "./"` / skill bleed-through).
+- **`.github/workflows/plugin-validate.yml`** — validates JSON manifests, asserts every
+  plugin has a manifest, fails on any leftover `{{PLACEHOLDER}}`, and keeps the
+  leaked-fingerprint sentinel check.
+
+### Changed
+
+- **Placeholders resolved at runtime, not at install.** All `{{PLACEHOLDER}}` tokens in
+  the 21 commands + `create-tasks` skill were replaced with `<descriptive-tags>` plus a
+  per-file "Project context" note. Values (app scheme, Jira key, feature-flag files,
+  fonts, GitHub owner/repo) are now detected from the project, inferred from git/the
+  branch name, or asked - no setup step.
+- **README.md + README.pt-br.md** rewritten install sections to the `/plugin` flow.
+
+### Removed
+
+- **`bootstrap.sh`** and **`.github/workflows/bootstrap-smoke-test.yml`** — plugins can't
+  template at install time and don't need to. The `--ide cursor|kiro` conversion and
+  `{{PLACEHOLDER}}` substitution are gone with them.
+
+### Notes
+
+- `local-fast` / `local-smart` skills and `bin/` stay at the repo root, outside any
+  plugin (they depend on a personal local-LLM runtime). Copy them manually if needed.
+- `docs/assets/demo.gif` is stale until regenerated from the rewritten `demo.tape`
+  (`vhs docs/assets/demo.tape`).
+
 ## [0.1.1] — 2026-05-23
 
 ### Added
@@ -39,6 +77,7 @@ Initial public release. The repo was previously a personal collection under `ski
 - **`bootstrap.sh` env var** `SKILLS_CLAUDE_REPO` → `IOS_WORKFLOW_CLAUDE_REPO` with backwards-compat alias (`${IOS_WORKFLOW_CLAUDE_REPO:-${SKILLS_CLAUDE_REPO:-$SCRIPT_DIR}}`).
 - **GitHub topics** added: `claude-code`, `claude-plugin`, `claude-code-plugin`, `ios`, `swift`, `xcode`, `swift6`, `jira`, `github-cli`, `automation`, `pr-workflow`, `apollo-ios`, `swiftlint`, `slash-commands`.
 
-[Unreleased]: https://github.com/carloshpdoc/ios-workflow-claude/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/carloshpdoc/ios-workflow-claude/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/carloshpdoc/ios-workflow-claude/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/carloshpdoc/ios-workflow-claude/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/carloshpdoc/ios-workflow-claude/releases/tag/v0.1.0

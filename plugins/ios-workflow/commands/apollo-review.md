@@ -1,5 +1,7 @@
 # Apollo Migration Self-Review
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Review the completed migration for **$ARGUMENTS** against the original investigation and produce a detailed report.
 
 **This command can be used in two ways:**
@@ -52,7 +54,7 @@ Verify:
 
 If tests haven't been run since the last change:
 ```bash
-xcodebuild test -workspace {{APP}}.xcworkspace -scheme {{APP}} -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -only-testing:{{APP_TESTS}}/<RelevantTestClasses> 2>&1 | tail -50
+xcodebuild test -workspace <scheme>.xcworkspace -scheme <scheme> -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -only-testing:<scheme>Tests/<RelevantTestClasses> 2>&1 | tail -50
 ```
 
 ### 6. Write the Report

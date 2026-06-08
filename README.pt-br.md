@@ -2,11 +2,11 @@
 
 [English](README.md) · **Português brasileiro**
 
-Slash-commands, skills e workflows reutilizáveis do Claude Code, extraídos de projetos iOS / backend reais. Solta na pasta `.claude/` de qualquer repo, ou conecta no `~/.claude/` global.
+Slash-commands, skills e workflows reutilizáveis do Claude Code, extraídos de projetos iOS / backend reais. Empacotados como três plugins instaláveis - registre o marketplace e instale via `/plugin install` o que precisar.
 
 ![demo](docs/assets/demo.gif)
 
-Os arquivos `.md` em `commands/` e `skills/` são **templates** - eles referenciam seu projeto via `{{PLACEHOLDERS}}` (ver abaixo) que você substitui uma vez por projeto.
+Sem configuração por projeto: os comandos resolvem valores específicos do projeto (scheme do app, chave do Jira, arquivos de feature-flag, ...) em tempo de execução, detectando-os, inferindo do git, ou perguntando.
 
 > O GIF acima é reproduzível - veja [`docs/assets/demo.tape`](docs/assets/demo.tape). Instale o [VHS](https://github.com/charmbracelet/vhs) (`brew install vhs`) e rode `vhs docs/assets/demo.tape`.
 
@@ -28,9 +28,9 @@ Duas coisas aqui que não achei em nenhum outro lugar público:
 - Um **pipeline completo de migração Swift 6** (`/swift6-check` → `/swift6-fix` uma categoria por vez → `/swift6-status`). A maioria dos kits te dá um reviewer Swift que sinaliza issues; este aqui roda o loop até acabar.
 - Um **padrão generalizável de remoção de SDK** (`/apollo-*`). Cinco comandos construídos pra remover Apollo iOS, mas o padrão - investigar um repo → migrar para uma substituição baseada em protocolo com testes obrigatórios → self-review → stacked PRs - mapeia pra qualquer troca de SDK: Realm → SwiftData, Combine → async/await, networking custom → URLSession.
 
-O sistema de templates `{{PLACEHOLDER}}` + `bootstrap.sh --interactive` também é raro - a maioria dos kits ou hardcoda paths ou espera que você faça fork e edite na mão.
+**Zero configuração por projeto** também é raro - em vez de um sistema de templates que você faz fork e edita na mão, cada comando resolve valores específicos do projeto (scheme, chave do Jira, arquivos de flag) em tempo de execução, detectando-os, inferindo do git ou do nome da branch, ou perguntando.
 
-**Não é pra você se:** você não trabalha com iOS, não usa Jira, ou seu time não despacha código via PRs do GitHub revisadas via `gh`. O plugin `xcode-build-suite` é a parte mais agnóstica de stack - instala só ele se otimização de build do Xcode é tudo que você quer.
+**Não é pra você se:** você não trabalha com iOS, não usa Jira, ou seu time não despacha código via PRs do GitHub revisados via `gh`. O plugin `xcode-build-suite` é a parte mais agnóstica de stack - instala só ele se otimização de build do Xcode é tudo que você quer.
 
 ---
 
@@ -90,7 +90,7 @@ Esses são entregues como plugins do Claude Code. Não copie eles aqui - instale
 
 Disponível out of the box - só invocar. Veja [`docs/BUILTINS.md`](docs/BUILTINS.md) pra descrições curtas.
 
-- `/init` - bootstrap do `CLAUDE.md` a partir do codebase atual
+- `/init` - inicializa o `CLAUDE.md` a partir do codebase atual
 - `/loop` - roda um prompt / slash command em intervalos ou auto-pacing
 - `/schedule` - agents remotos agendados estilo cron
 - `claude-api` - build/debug de apps com o SDK Anthropic (caching, migração de modelo)
@@ -100,144 +100,62 @@ Disponível out of the box - só invocar. Veja [`docs/BUILTINS.md`](docs/BUILTIN
 
 ## Quickstart
 
-```bash
-# Uma vez por máquina: clone o repo em um lugar estável
-git clone git@github.com:carloshpdoc/ios-workflow-claude.git ~/Development/ios-workflow-claude
+```text
+# Dentro do Claude Code, uma vez: registre este repo como marketplace
+/plugin marketplace add carloshpdoc/ios-workflow-claude
 
-# Por projeto: rode o bootstrap com os identificadores do projeto
-cd /path/to/new-project
-~/Development/ios-workflow-claude/bootstrap.sh \
-  --app MyApp \
-  --ticket PROJ \
-  --owner mycorp \
-  --handle myhandle \
-  --jira mycorp.atlassian.net \
-  --bundle-id com.mycorp.myapp
+# Depois instale os plugins que quiser
+/plugin install xcode-build-suite@carloshpdoc-plugins   # otimizador de tempo de build do Xcode
+/plugin install ios-workflow@carloshpdoc-plugins        # comandos iOS + agents
+/plugin install claude-utilities@carloshpdoc-plugins    # content, knowledge, create-tasks
 ```
 
-Isso copia commands + skills + agents em `./.claude/` e substitui cada `{{PLACEHOLDER}}` pelos valores que você passou. Os novos slash commands aparecem no tab-completion do Claude Code imediatamente.
+Os novos slash commands aparecem no tab-completion do Claude Code imediatamente. Não há **etapa de configuração** - valores específicos do projeto (scheme do app, chave do Jira, arquivos de feature-flag, ...) são detectados automaticamente a partir do projeto, inferidos do git/nome da branch, ou solicitados em tempo de execução.
 
 ## Instalação
 
-### Opção A - `bootstrap.sh` (recomendada)
+### Instalar via o marketplace de plugins (recomendado)
 
-O repo tem um `bootstrap.sh` auto-localizável que faz copy + substituição de placeholder. Escolha a variante que cabe na sua situação:
+Este repo é um marketplace de plugins do Claude Code (`.claude-plugin/marketplace.json`) que entrega três plugins independentes. Registre uma vez, depois instale só os plugins que precisar:
 
-| # | Cenário | Comando |
-|---|---|---|
-| a | **Instalação padrão no projeto** - copia todos os commands/skills/agents e substitui placeholders | `bootstrap.sh --app MyApp --ticket PROJ --owner mycorp --handle myhandle --jira mycorp.atlassian.net --bundle-id com.mycorp.myapp` |
-| b | **Interativa** - pergunta cada placeholder faltante, aceita defaults do `git config` | `bootstrap.sh --interactive` |
-| c | **Só workflow de PR** - sem skills/agents, só os comandos de PR | `bootstrap.sh --app MyApp --ticket PROJ --owner o --handle h --commands "verified-pr,code-review,stacked-prs,create-pr-*,request-review,update-jira" --no-skills --no-agents` |
-| d | **Instalação global** - symlinks tudo em `~/.claude/` (placeholders ficam literais, atualizações propagam do repo) | `bootstrap.sh --global` |
-| e | **Dry-run preview** - imprime cada ação sem escrever | `bootstrap.sh --interactive --dry-run` |
-
-Adiciona `--bin` em qualquer uma pra também instalar os scripts wrapper em `bin/` (necessário pra `local-fast` / `local-smart`).
-
-Adiciona `--force` pra sobrescrever arquivos existentes no target.
-
-Rode `bootstrap.sh --help` pra ver a lista completa de flags.
-
-#### O que o script faz
-
-- **Auto-localiza o repo** via `BASH_SOURCE` - sem paths hardcoded, funciona através de symlinks (`ln -sf ~/Development/ios-workflow-claude/bootstrap.sh ~/bin/ios-workflow-claude` e você pode rodar `ios-workflow-claude` de qualquer lugar).
-- **Pega defaults do `git config`** - `--git-user` / `--git-email` vêm de `git config user.name` / `user.email` a menos que você sobrescreva.
-- **Substitui só os placeholders que você fornece** - valores vazios ficam como `{{PLACEHOLDER}}` pra você poder rodar o script de novo depois pra preencher. Mesma lógica se aplica ao `--interactive`: pula um campo e ele fica literal.
-- **Detecta o flavor do `sed`** - sed BSD do macOS e GNU sed ambos funcionam na substituição in-place.
-- **Idempotente** - arquivos existentes são pulados com warning a menos que `--force` seja passado; symlinks são atualizados com segurança no modo `--global`.
-- **Filtra por glob** - `--commands "verified-pr,swift6-*"` e `--skills "xcode-build-*"` aceitam globs separados por vírgula pra cherry-pick.
-- **Opt-out granular** - `--no-commands`, `--no-skills`, `--no-agents` pulam categorias inteiras. `--bin` opta in aos scripts wrapper de ollama (off por default já que a maioria dos projetos não usa).
-
-### Opção B - Cópia manual
-
-Se preferir controlar os arquivos na mão:
-
-```bash
-# Escolhe e pega
-mkdir -p .claude/commands .claude/skills
-cp ~/Development/ios-workflow-claude/commands/verified-pr.md .claude/commands/
-cp -R ~/Development/ios-workflow-claude/skills/xcode-build-orchestrator .claude/skills/
-```
-
-Depois ou faz o pass do `sed` (veja "Quick replace" abaixo) ou aceita os `{{PLACEHOLDERS}}` no output.
-
-### Opção C - Globalmente para todos os projetos (symlink manual)
-
-```bash
-# Symlink (pra que atualizações aqui propaguem em todo lugar)
-ln -sf ~/Development/ios-workflow-claude/commands/verified-pr.md ~/.claude/commands/verified-pr.md
-ln -sf ~/Development/ios-workflow-claude/skills/xcode-build-orchestrator ~/.claude/skills/xcode-build-orchestrator
-```
-
-(Mesmo que `bootstrap.sh --global`, só que sem o script.)
-
-### Opção D - Como plugin do Claude Code
-
-Esse repo tem um `.claude-plugin/marketplace.json` com três plugins. Usuários instalam via:
-
-```bash
+```text
 /plugin marketplace add carloshpdoc/ios-workflow-claude
-/plugin install xcode-build-suite@carloshpdoc-plugins      # otimizador standalone do Xcode (sem placeholders)
-/plugin install ios-workflow@carloshpdoc-plugins           # comandos iOS + agents (cheio de placeholders - bootstrap.sh recomendado pra adoção)
-/plugin install claude-utilities@carloshpdoc-plugins       # cross-stack: content, knowledge, create-tasks
+/plugin install xcode-build-suite@carloshpdoc-plugins
+/plugin install ios-workflow@carloshpdoc-plugins
+/plugin install claude-utilities@carloshpdoc-plugins
 ```
 
-O caminho de instalação via marketplace é melhor pra preview / teste rápido. Para substituição de placeholder por projeto, use `bootstrap.sh` (Opção A acima).
-
----
-
-## Placeholders pra substituir por projeto
-
-Esses templates usam placeholders `{{...}}`. Depois de copiar pra um projeto, faça um replace global uma vez:
-
-| Placeholder | Significa | Valor exemplo |
+| Plugin | O que você recebe | Stack |
 |---|---|---|
-| `{{APP}}` | Nome do app / scheme | `MyApp` |
-| `{{APP_TESTS}}` | Nome do target de unit-test | `MyAppTests` |
-| `{{PROJECT_DIR}}` | Nome do diretório do repo | `myapp-ios` |
-| `{{TICKET_PREFIX}}` | Chave do projeto no Jira | `PROJ` |
-| `{{JIRA_HOST}}` | Hostname do Jira | `mycompany.atlassian.net` |
-| `{{GITHUB_OWNER}}` | Org/user do GitHub | `mycompany` |
-| `{{GITHUB_HANDLE}}` | Seu handle no GitHub | `myhandle` |
-| `{{BUNDLE_ID}}` | Bundle ID do iOS | `com.mycompany.myapp` |
-| `{{BUNDLE_ID_PREFIX}}` | Prefixo do Bundle ID | `com.mycompany` |
-| `{{GIT_USER}}` | Username git local | `myname` |
-| `{{GIT_EMAIL}}` | Email do commit git | `me@example.com` |
-| `{{GIT_NAME}}` | Nome de display nos commits | `My Name` |
-| `{{FONT_SCALE_TYPE}}` | Tipo de font scale do design-system | `MyAppFontScale` |
-| `{{FONT_SIZE_TYPE}}` | Tipo de font size do design-system | `MyAppFontSize` |
-| `{{JIRA_BOARD_ID}}` | ID do board do Jira (usado pela skill `create-tasks`) | `42` |
-| `{{FLAG_KEY_ENUM}}` | Nome do enum de feature-flag key | `FeatureFlagKey` |
-| `{{FLAG_KEY_FILE}}` | Arquivo do feature-flag key (com `.swift`) | `FeatureFlagKey.swift` |
-| `{{FLAG_DEFAULTS_FILE}}` | Arquivo/classe de defaults de feature-flag | `FeatureFlagDefaults` |
+| `xcode-build-suite` | Benchmark de build → análise de compile/project/SPM → recomendar → aplicar → re-benchmark | Qualquer projeto Xcode |
+| `ios-workflow` | Migração Swift 6, remoção Apollo→native, stacked PRs, abertura de PR via Jira, cleanup de feature-flag, playbook de perf, fixer SwiftLint, agents de code-review / test-writer iOS | iOS + Jira + GitHub PRs |
+| `claude-utilities` | `content` (trabalho → rascunhos LinkedIn/Twitter), `knowledge` (busca federada de docs), `create-tasks` (notas → tickets Jira) | Cross-stack |
 
-### Quick replace (macOS/Linux)
+Rode `/plugin` pra ver os plugins instalados. Reinicie o Claude Code se os novos comandos não aparecerem no tab-completion.
 
-```bash
-# Dentro da pasta .claude/ do seu projeto alvo
-APP=MyApp
-TESTS=MyAppTests
-TICKET=PROJ
-JIRA=mycompany.atlassian.net
-OWNER=mycompany
-HANDLE=myhandle
-BOARD=42
-FLAG_ENUM=FeatureFlagKey
-FLAG_FILE=FeatureFlagKey.swift
-FLAG_DEFAULTS=FeatureFlagDefaults
+### Sem configuração por projeto
 
-find .claude -name "*.md" -type f -exec sed -i '' \
-  -e "s|{{APP}}|$APP|g" \
-  -e "s|{{APP_TESTS}}|$TESTS|g" \
-  -e "s|{{TICKET_PREFIX}}|$TICKET|g" \
-  -e "s|{{JIRA_HOST}}|$JIRA|g" \
-  -e "s|{{JIRA_BOARD_ID}}|$BOARD|g" \
-  -e "s|{{GITHUB_OWNER}}|$OWNER|g" \
-  -e "s|{{GITHUB_HANDLE}}|$HANDLE|g" \
-  -e "s|{{FLAG_KEY_ENUM}}|$FLAG_ENUM|g" \
-  -e "s|{{FLAG_KEY_FILE}}|$FLAG_FILE|g" \
-  -e "s|{{FLAG_DEFAULTS_FILE}}|$FLAG_DEFAULTS|g" \
-  {} +
+Versões anteriores copiavam arquivos em cada projeto e substituíam tokens `{{PLACEHOLDER}}` via um script `bootstrap.sh`. Essa etapa **acabou** - plugins não podem fazer templating no momento da instalação, e não precisam. Os comandos agora resolvem valores específicos do projeto em tempo de execução:
+
+| Valor | Como é resolvido |
+|---|---|
+| Scheme do app / target de teste | `xcodebuild -list -json`; se ambíguo, pergunta |
+| Chave do projeto Jira | inferida do nome da branch (`feature/KEY-123-...`); caso contrário, pergunta |
+| Repo / owner do GitHub | `gh repo view` / `git remote get-url origin` |
+| Host / board / cloud / assignee do Jira | descoberto via Atlassian MCP, ou pergunta |
+| Enum de feature-flag / arquivos, tokens de fonte | encontrado buscando no codebase; caso contrário, pergunta |
+
+Nada pra editar, nada pra re-executar quando os valores mudam.
+
+### Fork local (desenvolvimento)
+
+Para hackear nos plugins, clone o repo e adicione-o como marketplace local:
+
+```text
+/plugin marketplace add /path/to/ios-workflow-claude
 ```
+
+As skills `local-fast` / `local-smart` e os scripts wrapper em `bin/` **não** fazem parte de nenhum plugin (dependem de um runtime local de LLM pessoal). Copie-os para `~/.claude/` manualmente se quiser - veja a seção local-fast / local-smart abaixo.
 
 ---
 
@@ -245,16 +163,24 @@ find .claude -name "*.md" -type f -exec sed -i '' \
 
 ```
 ios-workflow-claude/
-├── commands/                # slash commands (.md por comando)
-├── skills/                  # skills invocadas pelo modelo (uma pasta cada, com SKILL.md)
-│   └── <skill>/
-│       ├── SKILL.md
-│       └── references/      # docs de apoio que a skill lê quando precisa
-├── agents/                  # subagents especializados (.md, invocados via a tool Agent)
-├── bin/                     # scripts helper referenciados por algumas skills (ex: local-fast/smart)
+├── .claude-plugin/
+│   └── marketplace.json     # manifesto do marketplace (3 plugins em ./plugins)
+├── plugins/
+│   ├── xcode-build-suite/
+│   │   ├── .claude-plugin/plugin.json
+│   │   └── skills/          # 6 Xcode build-optimization skills
+│   ├── ios-workflow/
+│   │   ├── .claude-plugin/plugin.json
+│   │   ├── commands/        # slash commands (.md per command)
+│   │   └── agents/          # specialized subagents (Agent tool)
+│   └── claude-utilities/
+│       ├── .claude-plugin/plugin.json
+│       └── skills/          # content, knowledge, create-tasks
+├── skills/                  # NOT plugins: local-fast / local-smart (personal runtime)
+├── bin/                     # helper scripts for local-fast / local-smart
 ├── docs/
-│   ├── PLUGINS.md           # passos de instalação dos plugins de terceiros
-│   └── BUILTINS.md          # cheat sheet dos comandos built-in do Claude Code
+│   ├── PLUGINS.md           # third-party plugin install steps
+│   └── BUILTINS.md          # Claude Code built-in commands cheat sheet
 └── README.md
 ```
 
@@ -278,6 +204,6 @@ Se preferir modelos locais diferentes, edita os scripts em `bin/` - são wrapper
 
 ## Licença
 
-Os templates em `commands/` e `skills/` são liberados sob Apache 2.0 - veja [LICENSE](LICENSE).
+Os comandos, skills e agents em `plugins/` são liberados sob Apache 2.0 - veja [LICENSE](LICENSE).
 
 Plugins de terceiros documentados em `docs/PLUGINS.md` mantêm suas próprias licenças (MIT para `ios-swift-skills`, Apache 2.0 para `codex` e `memorydetective`, licença Anthropic para o set oficial `claude-plugins-official`).

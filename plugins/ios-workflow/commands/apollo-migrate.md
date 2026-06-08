@@ -1,5 +1,7 @@
 # Apollo Repository Migration
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Migrate the Apollo repository **$ARGUMENTS** to the new `GraphQLClientProtocol` pattern.
 
 ## Pre-Migration: Read the Investigation
@@ -26,12 +28,12 @@ If the investigation file exists, read it completely. It contains:
 Read `docs/apollo-migration-guide.md` for the full migration guide.
 
 **Gold standard reference files (read before writing code):**
-- `{{APP}}/Repositories/<ReferenceRepo>/Queries/<ReferenceRepo>Query.swift`
-- `{{APP}}/Repositories/<ReferenceRepo>/<ReferenceRepo>GraphQLDataSource.swift`
-- `{{APP}}/Repositories/<ReferenceRepo>/Models/<ReferenceRepo>GraphQLResponse.swift`
-- `{{APP}}/Repositories/<ReferenceRepo>/<ReferenceRepo>ResponseMapper.swift`
-- `{{APP}}/Repositories/<ReferenceRepo>/<ReferenceRepo>Repository.swift`
-- `{{APP}}/Repositories/<ReferenceRepo>/<ReferenceRepo>RepositoryFactory.swift`
+- `<scheme>/Repositories/<ReferenceRepo>/Queries/<ReferenceRepo>Query.swift`
+- `<scheme>/Repositories/<ReferenceRepo>/<ReferenceRepo>GraphQLDataSource.swift`
+- `<scheme>/Repositories/<ReferenceRepo>/Models/<ReferenceRepo>GraphQLResponse.swift`
+- `<scheme>/Repositories/<ReferenceRepo>/<ReferenceRepo>ResponseMapper.swift`
+- `<scheme>/Repositories/<ReferenceRepo>/<ReferenceRepo>Repository.swift`
+- `<scheme>/Repositories/<ReferenceRepo>/<ReferenceRepo>RepositoryFactory.swift`
 
 ## Migration Steps
 
@@ -130,7 +132,7 @@ For each consumer listed in the investigation:
 
 Remove the files listed in the investigation's "Files to Delete" section:
 1. The `.graphql` file (unless it has shared fragments — check the plan)
-2. The `.graphql.swift` file from `{{APP}}/Services/Apollo/API/`
+2. The `.graphql.swift` file from `<scheme>/Services/Apollo/API/`
 3. The old `Network*Repository.swift` (only if fully replaced)
 4. Any Apollo-specific extensions or helpers only used by this repo
 
@@ -141,14 +143,14 @@ Remove the files listed in the investigation's "Files to Delete" section:
 tuist generate --no-open
 ```
 
-This regenerates `{{APP}}.xcodeproj/project.pbxproj` and removes orphaned references to deleted files. Skipping this step causes build failures ("file not found" errors for deleted files that are still referenced in the project).
+This regenerates `<scheme>.xcodeproj/project.pbxproj` and removes orphaned references to deleted files. Skipping this step causes build failures ("file not found" errors for deleted files that are still referenced in the project).
 
 ### Step 11: Build and Verify
 
 Build the project to verify compilation:
 
 ```bash
-xcodebuild -workspace {{APP}}.xcworkspace -scheme {{APP}} -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -quiet build 2>&1 | head -100
+xcodebuild -workspace <scheme>.xcworkspace -scheme <scheme> -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -quiet build 2>&1 | head -100
 ```
 
 The build MUST succeed (exit code 0). Fix any errors before proceeding.
@@ -164,14 +166,14 @@ Create the tests listed in the investigation's "Tests to Write" section. At mini
 3. **ViewModel tests** (`<Name>ViewModelTests.swift`)
 4. **ResponseMapper tests** (if DataSource/Mapper pattern is used)
 
-Reference: `{{APP_TESTS}}/<ReferenceRepo>/Repositories/` and `{{APP_TESTS}}/Settings/DeleteAccount/`.
+Reference: `<scheme>Tests/<ReferenceRepo>/Repositories/` and `<scheme>Tests/Settings/DeleteAccount/`.
 
 ### Step 13: Run Tests
 
 Regenerate the project if needed, then run tests:
 
 ```bash
-xcodebuild test -workspace {{APP}}.xcworkspace -scheme {{APP}} -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -only-testing:{{APP_TESTS}}/<TestClassName> 2>&1 | tail -50
+xcodebuild test -workspace <scheme>.xcworkspace -scheme <scheme> -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -only-testing:<scheme>Tests/<TestClassName> 2>&1 | tail -50
 ```
 
 Tests MUST pass with 0 failures. Fix any failures before proceeding.
@@ -207,11 +209,11 @@ After the review passes, open a PR automatically:
 2. **Push** to remote with `-u` flag
 3. **Open PR** using `gh pr create` with the report's "PR Description" section as the PR body
 
-**PR title format:** `[FEATURE][{{TICKET_PREFIX}}-<number>]` where `<number>` is extracted from the current branch name (e.g., `feature/{{TICKET_PREFIX}}-XXXX` → `[FEATURE][{{TICKET_PREFIX}}-2854]`). Run `git branch --show-current` to get the branch name and extract the ticket number. Never use `[APOLLO]` or other prefixes.
+**PR title format:** `[FEATURE][<JIRA_KEY>-<number>]` where `<number>` is extracted from the current branch name (e.g., `feature/<JIRA_KEY>-XXXX` → `[FEATURE][<JIRA_KEY>-2854]`). Run `git branch --show-current` to get the branch name and extract the ticket number. Never use `[APOLLO]` or other prefixes.
 
 Use this format:
 ```bash
-gh pr create --title "[FEATURE][{{TICKET_PREFIX}}-<number>] Migrate $ARGUMENTS to GraphQLClientProtocol" --body "$(cat <<'EOF'
+gh pr create --title "[FEATURE][<JIRA_KEY>-<number>] Migrate $ARGUMENTS to GraphQLClientProtocol" --body "$(cat <<'EOF'
 <Insert the "PR Description (copy-paste ready)" section from the report>
 
 ---
@@ -255,11 +257,11 @@ After the review passes, open a PR automatically:
 2. **Push** to remote with `-u` flag
 3. **Open PR** using `gh pr create` with the report's "PR Description" section as the PR body
 
-**PR title format:** `[FEATURE][{{TICKET_PREFIX}}-<number>]` where `<number>` is extracted from the current branch name (e.g., `feature/{{TICKET_PREFIX}}-XXXX` → `[FEATURE][{{TICKET_PREFIX}}-2854]`). Run `git branch --show-current` to get the branch name and extract the ticket number. Never use `[APOLLO]` or other prefixes.
+**PR title format:** `[FEATURE][<JIRA_KEY>-<number>]` where `<number>` is extracted from the current branch name (e.g., `feature/<JIRA_KEY>-XXXX` → `[FEATURE][<JIRA_KEY>-2854]`). Run `git branch --show-current` to get the branch name and extract the ticket number. Never use `[APOLLO]` or other prefixes.
 
 Use this format:
 ```bash
-gh pr create --title "[FEATURE][{{TICKET_PREFIX}}-<number>] Migrate $ARGUMENTS to GraphQLClientProtocol" --body "$(cat <<'EOF'
+gh pr create --title "[FEATURE][<JIRA_KEY>-<number>] Migrate $ARGUMENTS to GraphQLClientProtocol" --body "$(cat <<'EOF'
 <Insert the "PR Description (copy-paste ready)" section from the report>
 
 ---

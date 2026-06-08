@@ -1,5 +1,7 @@
 # Create Apollo Migration Jira Tasks
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Create Jira tasks for Apollo GraphQL migration repositories.
 
 ## Usage
@@ -16,11 +18,11 @@ Or without arguments to use the recommended next repositories from `/apollo-stat
 
 ## Jira Configuration
 
-- **Project:** {{TICKET_PREFIX}}
-- **Cloud ID:** {{JIRA_CLOUD_ID}}
-- **Epic:** {{TICKET_PREFIX}}-XXXX (Apollo Removal)
+- **Project:** <JIRA_KEY>
+- **Cloud ID:** <jira-cloud-id>
+- **Epic:** <JIRA_KEY>-XXXX (Apollo Removal)
 - **Labels:** apollo-removal, tech-debt
-- **Assignee:** {{JIRA_ASSIGNEE_ID}} (current user)
+- **Assignee:** <jira-assignee-id> (current user)
 - **Sprint field:** customfield_10020
 
 ## Steps
@@ -34,25 +36,25 @@ If no arguments, run `/apollo-status` logic to get the recommended next 5 reposi
 ### 2. Gather Repository Details
 
 For each repository, search the codebase to find:
-- **Location:** The directory path (e.g., `{{APP}}/Repositories/<RepoName>/`)
+- **Location:** The directory path (e.g., `<scheme>/Repositories/<RepoName>/`)
 - **Consumers:** Files that import/use the repository (ViewModels, Factories, Builders)
 - **Tier:** Complexity tier (1=simple, 2=medium, 3=complex) based on number of queries/mutations
 
 ### 3. Find Current Sprint
 
-Use `mcp__claude_ai_Atlassian__getJiraIssue` to get an existing Apollo task (e.g., {{TICKET_PREFIX}}-XXXX) and extract the active sprint ID from `customfield_10020`.
+Use `mcp__claude_ai_Atlassian__getJiraIssue` to get an existing Apollo task (e.g., <JIRA_KEY>-XXXX) and extract the active sprint ID from `customfield_10020`.
 
 ### 4. Create Jira Tasks
 
 For each repository, use `mcp__claude_ai_Atlassian__createJiraIssue` with:
 
 ```
-cloudId: {{JIRA_CLOUD_ID}}
-projectKey: {{TICKET_PREFIX}}
+cloudId: <jira-cloud-id>
+projectKey: <JIRA_KEY>
 issueTypeName: Task
 summary: [APOLLO] Migrate <RepoName> repository to GraphQLClientProtocol
 contentFormat: markdown
-assignee_account_id: {{JIRA_ASSIGNEE_ID}}
+assignee_account_id: <jira-assignee-id>
 additional_fields: {"labels": ["apollo-removal", "tech-debt"]}
 description: |
   ## Overview
@@ -91,9 +93,9 @@ description: |
 For each created task, use `mcp__claude_ai_Atlassian__editJiraIssue` to set the parent:
 
 ```
-cloudId: {{JIRA_CLOUD_ID}}
+cloudId: <jira-cloud-id>
 issueIdOrKey: <created task key>
-fields: {"parent": {"key": "{{TICKET_PREFIX}}-XXXX"}}
+fields: {"parent": {"key": "<JIRA_KEY>-XXXX"}}
 ```
 
 ### 6. Move to Current Sprint
@@ -101,7 +103,7 @@ fields: {"parent": {"key": "{{TICKET_PREFIX}}-XXXX"}}
 For each created task, use `mcp__claude_ai_Atlassian__editJiraIssue` to set the sprint:
 
 ```
-cloudId: {{JIRA_CLOUD_ID}}
+cloudId: <jira-cloud-id>
 issueIdOrKey: <created task key>
 fields: {"customfield_10020": <sprint_id>}
 ```
@@ -115,7 +117,7 @@ Show a table of created tasks:
 
 | Key | Repository | Consumers | Sprint | Epic |
 |-----|------------|-----------|--------|------|
-| {{TICKET_PREFIX}}-XXXX | RepoName | N | Sprint XX | Apollo Removal |
+| <JIRA_KEY>-XXXX | RepoName | N | Sprint XX | Apollo Removal |
 ...
 
 All tasks assigned to: <user name>
@@ -125,4 +127,4 @@ All tasks assigned to: <user name>
 
 - Run all Jira API calls in parallel where possible (e.g., create all tasks at once, then update all at once)
 - If a task already exists for a repository, skip it and notify the user
-- The epic {{TICKET_PREFIX}}-XXXX and sprint field customfield_10020 are specific to this Jira instance
+- The epic <JIRA_KEY>-XXXX and sprint field customfield_10020 are specific to this Jira instance

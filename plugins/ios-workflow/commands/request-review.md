@@ -1,6 +1,8 @@
 # Request PR Review
 
-Send a message to the #{{PROJECT_DIR}} Slack channel requesting a PR review.
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
+Send a message to the #<repo> Slack channel requesting a PR review.
 
 ## Usage
 
@@ -40,9 +42,9 @@ When this skill is invoked:
    - Uma linha de chamada + título do PR em negrito + linha do link
    - **Nunca** acrescentar nenhuma assinatura, footer, ou texto do tipo "enviado por", "via Claude", "generated with...". A mensagem termina no link.
 
-5. **Send the message** to #{{PROJECT_DIR}} channel:
+5. **Send the message** to #<repo> channel:
    - Use `mcp__claude_ai_Slack__slack_send_message`
-   - Channel: #{{PROJECT_DIR}} (ID: C04EL113PTK)
+   - Channel: #<repo> (ID: C04EL113PTK)
 
 6. **Confirm success** to the user with the message link returned by the tool.
 

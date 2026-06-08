@@ -7,6 +7,8 @@ description: >
   Prefer this skill over calling /create-pr directly.
 ---
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 # Verified PR
 
 Wraps `/create-pr` with a mandatory local build + test gate. PR CI currently runs lint and build only — unit test failures slip into `dev` if we do not catch them locally. This skill closes that gap by refusing to open a PR until both gates pass.
@@ -30,7 +32,7 @@ The PR is **only** created when every gate below passes. Stop immediately on the
 Run the build command with a 5-minute timeout:
 
 ```bash
-timeout 300 xcodebuild -workspace {{APP}}.xcworkspace -scheme {{APP}} -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' build 2>&1 | grep -E "^/.* error:|BUILD SUCCEEDED|BUILD FAILED" | tail -30
+timeout 300 xcodebuild -workspace <scheme>.xcworkspace -scheme <scheme> -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' build 2>&1 | grep -E "^/.* error:|BUILD SUCCEEDED|BUILD FAILED" | tail -30
 ```
 
 Pass criterion: the output ends with `** BUILD SUCCEEDED **` and no `error:` lines from the project's source paths.
@@ -50,7 +52,7 @@ xcrun simctl shutdown all && xcrun simctl boot "iPhone 11"
 Run tests with parallel testing enabled for faster feedback (8-minute timeout):
 
 ```bash
-timeout 480 xcodebuild test -workspace {{APP}}.xcworkspace -scheme {{APP}} -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -parallel-testing-enabled YES -only-testing:{{APP_TESTS}} 2>&1 | grep -E "^/.* error:|Test Case.*passed|Test Case.*failed|Executed|TEST SUCCEEDED|TEST FAILED" | tail -100
+timeout 480 xcodebuild test -workspace <scheme>.xcworkspace -scheme <scheme> -destination 'platform=iOS Simulator,name=iPhone 11,OS=latest' -parallel-testing-enabled YES -only-testing:<scheme>Tests 2>&1 | grep -E "^/.* error:|Test Case.*passed|Test Case.*failed|Executed|TEST SUCCEEDED|TEST FAILED" | tail -100
 ```
 
 Pass criterion: `** TEST SUCCEEDED **` and `Executed N tests, with 0 failures` in the output.
@@ -71,7 +73,7 @@ On failure:
 Before delegating to `/create-pr`, confirm:
 
 - `git status` shows the intended changes staged or already committed (no unrelated WIP about to ride along).
-- The current branch follows the `feature/{{TICKET_PREFIX}}-XXXX` / `fix/{{TICKET_PREFIX}}-XXXX` / `chore/<topic>` convention from `/commit-and-pr`. If it does not, ask the user before proceeding — the PR title and labels depend on the ticket number in the branch name.
+- The current branch follows the `feature/<JIRA_KEY>-XXXX` / `fix/<JIRA_KEY>-XXXX` / `chore/<topic>` convention from `/commit-and-pr`. If it does not, ask the user before proceeding — the PR title and labels depend on the ticket number in the branch name.
 
 ## Hand-off
 
@@ -113,7 +115,7 @@ When `--quick` is passed, Gate 2 runs only tests related to changed files:
 
 1. Get changed Swift files: `git diff dev --name-only | grep '\.swift$'`
 2. Extract test class names from test files (files containing `Tests.swift`)
-3. Run only those test classes: `-only-testing:{{APP_TESTS}}/<TestClassName>`
+3. Run only those test classes: `-only-testing:<scheme>Tests/<TestClassName>`
 
 This provides faster feedback for focused changes while still catching regressions in touched code.
 

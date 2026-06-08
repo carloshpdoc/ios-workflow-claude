@@ -1,5 +1,7 @@
 # Feature Flag Removal
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Remove the feature flag **$ARGUMENTS** following the investigation plan.
 
 **Prerequisite:** Must have an investigation file at `docs/feature-flags/issues/$ARGUMENTS.md`. Run `/feature-flag-check $ARGUMENTS` first if it doesn't exist.
@@ -9,10 +11,10 @@ Remove the feature flag **$ARGUMENTS** following the investigation plan.
 ### 1. Create Jira Task
 
 Create a Jira task in the current sprint using `mcp__claude_ai_Atlassian__createJiraIssue`:
-- **Project:** {{TICKET_PREFIX}}
+- **Project:** <JIRA_KEY>
 - **Type:** Task
 - **Summary:** `Remove feature flag: $ARGUMENTS`
-- **Epic Link:** {{TICKET_PREFIX}}-EPIC (Firebase Flags Clean Up)
+- **Epic Link:** <JIRA_KEY>-EPIC (Firebase Flags Clean Up)
 - **Assignee:** Current user (get from `git config user.email`)
 
 Description template:
@@ -31,11 +33,11 @@ Remove the `$ARGUMENTS` feature flag as part of the Firebase Feature Flags Maint
 
 ## Related
 
-- Epic: {{TICKET_PREFIX}}-EPIC (Firebase Flags Clean Up)
-- Notion: {{NOTION_FLAGS_TRACKER_URL}}
+- Epic: <JIRA_KEY>-EPIC (Firebase Flags Clean Up)
+- Notion: <notion-flags-tracker-url>
 ```
 
-Save the Jira ticket number (e.g., {{TICKET_PREFIX}}-XXXX) for later use in commit messages and PR title.
+Save the Jira ticket number (e.g., <JIRA_KEY>-XXXX) for later use in commit messages and PR title.
 
 ### 2. Create Branch
 
@@ -51,7 +53,7 @@ git checkout -b feature/remove-flag-$ARGUMENTS
 **IMPORTANT:** Before modifying RemoteConfig files, check for open PRs that touch the same files:
 
 ```bash
-gh pr list --state open --json number,title,files --jq '.[] | select(.files[]?.path | test("{{FLAG_KEY_ENUM}}|{{FLAG_DEFAULTS_FILE}}")) | "PR #\(.number): \(.title)"'
+gh pr list --state open --json number,title,files --jq '.[] | select(.files[]?.path | test("<flag-key-enum>|<flag-defaults-file>")) | "PR #\(.number): \(.title)"'
 ```
 
 **If PRs are found:**
@@ -62,7 +64,7 @@ gh pr list --state open --json number,title,files --jq '.[] | select(.files[]?.p
    - Coordinate with the other developer to avoid conflicts
    - Proceed only with explicit user confirmation
 
-**Why this matters:** {{FLAG_KEY_FILE}} and {{FLAG_DEFAULTS_FILE}}.swift are shared files. Multiple PRs modifying them simultaneously will cause merge conflicts or overwrites.
+**Why this matters:** <flag-key-file> and <flag-defaults-file>.swift are shared files. Multiple PRs modifying them simultaneously will cause merge conflicts or overwrites.
 
 ### 4. Read the Investigation
 
@@ -76,10 +78,10 @@ Read `docs/feature-flags/issues/$ARGUMENTS.md` and understand:
 
 ### 5. Remove Flag Definition
 
-Edit `{{APP}}/Helpers/RemoteConfig/{{FLAG_KEY_FILE}}`:
+Edit `<scheme>/Helpers/RemoteConfig/<flag-key-file>`:
 - Remove the case for this flag
 
-Edit `{{APP}}/Helpers/RemoteConfig/{{FLAG_DEFAULTS_FILE}}.swift`:
+Edit `<scheme>/Helpers/RemoteConfig/<flag-defaults-file>.swift`:
 - Remove the case from the switch statement
 
 ### 6. Delete Dead Code Files
@@ -128,18 +130,18 @@ grep -r "ModuleName" --include="*.swift" . | grep -v "V1ModulePath"
 
 2. **SECOND:** Intermediate build
    ```bash
-   xcodebuild build -workspace {{APP}}.xcworkspace -scheme {{APP}}
+   xcodebuild build -workspace <scheme>.xcworkspace -scheme <scheme>
    ```
    **STOP if it doesn't compile.** Fix before deleting files.
 
 3. **THIRD:** Delete Universal Link Handler V1
    ```bash
-   rm -rf {{APP}}/Coordinator/UniversalLink/Handlers/<V1Handler>/
+   rm -rf <scheme>/Coordinator/UniversalLink/Handlers/<V1Handler>/
    ```
 
 4. **FOURTH:** Delete V1-only modules
    ```bash
-   rm -rf {{APP}}/Modules/<V1Module>/
+   rm -rf <scheme>/Modules/<V1Module>/
    ```
 
 5. **FIFTH:** Final build + tests
@@ -248,7 +250,7 @@ Create `docs/feature-flags/reports/$ARGUMENTS.md`:
 
 | Check | Status | Notes |
 |-------|--------|-------|
-| Flag removed from {{FLAG_KEY_ENUM}} | PASS/FAIL | |
+| Flag removed from <flag-key-enum> | PASS/FAIL | |
 | Flag removed from DefaultValueFactory | PASS/FAIL | |
 | All code usages removed | PASS/FAIL | X usages removed |
 | Dead code files deleted | PASS/FAIL | X files deleted |
@@ -324,7 +326,7 @@ Update `docs/feature-flags/status.md`:
 
 Stage all changes and create a commit:
 ```
-[REFACTOR][{{TICKET_PREFIX}}-XXXX] Remove feature flag: $ARGUMENTS
+[REFACTOR][<JIRA_KEY>-XXXX] Remove feature flag: $ARGUMENTS
 
 - Remove flag from RemoteConfig
 - Delete dead code (<X> files)
@@ -341,15 +343,15 @@ git push -u origin feature/remove-flag-$ARGUMENTS
 
 **Create the PR by invoking the `/create-pr` skill — DO NOT call `gh pr create` directly.**
 
-The `/create-pr` skill enforces the {{APP}} PR template (`.github/pull_request_template.md`); calling `gh pr create` directly produces PRs out of team standards.
+The `/create-pr` skill enforces the <scheme> PR template (`.github/pull_request_template.md`); calling `gh pr create` directly produces PRs out of team standards.
 
 Inputs to pass into `/create-pr`:
 
-- **Title:** `[REFACTOR][{{TICKET_PREFIX}}-XXXX] Remove feature flag: <name>`
+- **Title:** `[REFACTOR][<JIRA_KEY>-XXXX] Remove feature flag: <name>`
   - TYPE must be `[REFACTOR]` (code removal / tech debt). Never use `[CHORE]` — it is not in the allowed TYPE list.
 - **Label:** `report-tech-improvement`
 - **Base:** `dev`
-- **Body:** {{APP}} PR template, filled in from the investigation and review report:
+- **Body:** <scheme> PR template, filled in from the investigation and review report:
 
   | Template section | Content to populate |
   |---|---|
@@ -368,7 +370,7 @@ The review report at `docs/feature-flags/reports/$ARGUMENTS.md` remains a useful
 - Always build and test before committing
 - If build fails, fix issues before proceeding
 - **PR title TYPE must be `[REFACTOR]`** for flag removal — `[CHORE]` is not an allowed TYPE per team standards (allowed: BUILD, CI, DOCS, FEATURE, FIX, PERF, REFACTOR, STYLE, TEST)
-- **PR creation goes through `/create-pr`**, never `gh pr create` directly — preserves the {{APP}} PR template
+- **PR creation goes through `/create-pr`**, never `gh pr create` directly — preserves the <scheme> PR template
 - Part of Firebase Feature Flags Maintenance initiative
-- **Epic:** {{TICKET_PREFIX}}-EPIC (Firebase Flags Clean Up)
-- **Notion:** {{NOTION_FLAGS_TRACKER_URL}}
+- **Epic:** <JIRA_KEY>-EPIC (Firebase Flags Clean Up)
+- **Notion:** <notion-flags-tracker-url>

@@ -1,5 +1,7 @@
 # Create Pull Request
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Create a pull request for the current branch following the the team's standard PR template.
 
 **$ARGUMENTS** (optional): space-separated options. All are optional and can be combined in any order.
@@ -16,9 +18,9 @@ For convenience, a bare value (no `--` prefix) is treated as `--base <value>`.
 **Examples:**
 - `/open-pr` - PR to `dev`
 - `/open-pr main` - PR to `main` (shorthand for `--base main`)
-- `/open-pr --base feature/{{TICKET_PREFIX}}-XXXX-some-feature` - PR to another feature branch
+- `/open-pr --base feature/<JIRA_KEY>-XXXX-some-feature` - PR to another feature branch
 - `/open-pr --draft` - Draft PR to `dev`
-- `/open-pr --base feature/{{TICKET_PREFIX}}-XXXX --draft --reviewer jvlcapi` - Draft PR to a feature branch with reviewer
+- `/open-pr --base feature/<JIRA_KEY>-XXXX --draft --reviewer jvlcapi` - Draft PR to a feature branch with reviewer
 - `/open-pr --label bug --reviewer jvlcapi --reviewer other-dev` - PR to `dev` with label and two reviewers
 
 ## Steps
@@ -71,9 +73,9 @@ git diff <base>...HEAD --stat
 ### 5. Extract Jira Ticket from Branch Name
 
 Parse the branch name to find the Jira ticket. Expected patterns:
-- `feature/{{TICKET_PREFIX}}-XXXX-description` -> `{{TICKET_PREFIX}}-XXXX`
-- `fix/{{TICKET_PREFIX}}-XXXX-description` -> `{{TICKET_PREFIX}}-XXXX`
-- `refactor/{{TICKET_PREFIX}}-XXXX-description` -> `{{TICKET_PREFIX}}-XXXX`
+- `feature/<JIRA_KEY>-XXXX-description` -> `<JIRA_KEY>-XXXX`
+- `fix/<JIRA_KEY>-XXXX-description` -> `<JIRA_KEY>-XXXX`
+- `refactor/<JIRA_KEY>-XXXX-description` -> `<JIRA_KEY>-XXXX`
 
 If no ticket is found, ask the user.
 
@@ -97,7 +99,7 @@ If the prefix is ambiguous, infer from the diff content.
 
 ### 7. Generate PR Title
 
-Format: `[TYPE][{{TICKET_PREFIX}}-XXXX] Short description`
+Format: `[TYPE][<JIRA_KEY>-XXXX] Short description`
 
 Generate a concise description (under 60 chars) summarizing the changes from the diff and commit messages.
 
@@ -118,20 +120,20 @@ Analyze the diff and commits to fill in each section of the template. Be specifi
 Before pushing, attach evidence automatically — do not leave the user to drag-drop in the browser.
 
 1. Look for screenshots in this order:
-   - `~/Desktop/{{TICKET_PREFIX}}-XXXX-evidence/` (the smoke-test convention) — if present, use every `.jpg`/`.png` inside.
+   - `~/Desktop/<JIRA_KEY>-XXXX-evidence/` (the smoke-test convention) — if present, use every `.jpg`/`.png` inside.
    - If absent, ask the user to point at the screenshots OR offer to capture them via the simulator (`xcodebuildmcp` / `ios-debugger-agent`).
 2. Copy them into the repo and commit on a separate commit so the code commit stays focused:
    ```bash
-   mkdir -p .github/screenshots/{{TICKET_PREFIX}}-XXXX
-   cp ~/Desktop/{{TICKET_PREFIX}}-XXXX-evidence/*.{jpg,png} .github/screenshots/{{TICKET_PREFIX}}-XXXX/ 2>/dev/null
-   git add .github/screenshots/{{TICKET_PREFIX}}-XXXX/
-   git commit -m "[<TYPE>][{{TICKET_PREFIX}}-XXXX] Add PR evidence screenshots"
+   mkdir -p .github/screenshots/<JIRA_KEY>-XXXX
+   cp ~/Desktop/<JIRA_KEY>-XXXX-evidence/*.{jpg,png} .github/screenshots/<JIRA_KEY>-XXXX/ 2>/dev/null
+   git add .github/screenshots/<JIRA_KEY>-XXXX/
+   git commit -m "[<TYPE>][<JIRA_KEY>-XXXX] Add PR evidence screenshots"
    ```
 3. Reference each image in the PR body with a one-line caption above and an `<img>` tag pointing at the GitHub raw URL on the same branch (works in private repos for authenticated reviewers):
    ```html
-   <img src="https://github.com/{{GITHUB_OWNER}}/{{PROJECT_DIR}}/raw/<branch>/.github/screenshots/{{TICKET_PREFIX}}-XXXX/01-foo.jpg" width="320" alt="short description" />
+   <img src="https://github.com/<owner>/<repo>/raw/<branch>/.github/screenshots/<JIRA_KEY>-XXXX/01-foo.jpg" width="320" alt="short description" />
    ```
-4. In the "Other information" section add: *"Screenshots committed under `.github/screenshots/{{TICKET_PREFIX}}-XXXX/` — happy to remove after merge if the team prefers."*
+4. In the "Other information" section add: *"Screenshots committed under `.github/screenshots/<JIRA_KEY>-XXXX/` — happy to remove after merge if the team prefers."*
 
 ### 10. Push and Create PR
 
@@ -174,8 +176,8 @@ After the PR opens, transition the Jira card automatically.
 1. Pick the Jira MCP available in the session:
    - `mcp__claude_ai_Atlassian__*` (OAuth via Claude.ai connector — preferred when the local jira MCP is authenticated as a different user).
    - `mcp__jira__*` (basic auth) — only use if `jira_auth_status` returns the same email as `gh api user --jq .email`.
-2. Look up transitions: `getTransitionsForJiraIssue` (claude.ai) or `jira_get_transitions` (local) with `issueIdOrKey: "{{TICKET_PREFIX}}-XXXX"`.
-3. Match by name (case-insensitive) in this priority order: `In Review`, `Em Revisão`, `Em análise`, `Code Review`, `Review`. (For the {{APP}} project the actual transition name is `IN REVIEW` → status `Em análise`.) If none match, surface the available transitions and ask the user.
+2. Look up transitions: `getTransitionsForJiraIssue` (claude.ai) or `jira_get_transitions` (local) with `issueIdOrKey: "<JIRA_KEY>-XXXX"`.
+3. Match by name (case-insensitive) in this priority order: `In Review`, `Em Revisão`, `Em análise`, `Code Review`, `Review`. (For the <scheme> project the actual transition name is `IN REVIEW` → status `Em análise`.) If none match, surface the available transitions and ask the user.
 4. Apply with `transitionJiraIssue` (claude.ai) or `jira_transition_issue` (local).
 5. Verify by re-fetching the issue and report the new status.
 

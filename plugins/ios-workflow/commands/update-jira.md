@@ -1,5 +1,7 @@
 # Update Jira Task
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Update a Jira task with a summary of the fix implementation.
 
 ## Usage
@@ -9,12 +11,12 @@ Update a Jira task with a summary of the fix implementation.
 ```
 
 **Arguments:**
-- `task_id` - The Jira task ID (e.g., PROD-4070, {{TICKET_PREFIX}}-XXXX)
+- `task_id` - The Jira task ID (e.g., PROD-4070, <JIRA_KEY>-XXXX)
 
 **Examples:**
 ```
 /update-jira PROD-4070
-/update-jira {{TICKET_PREFIX}}-XXXX
+/update-jira <JIRA_KEY>-XXXX
 ```
 
 ## Instructions
@@ -37,7 +39,7 @@ When this skill is invoked:
 
 4. **Post comment to Jira**:
    - Use `mcp__claude_ai_Atlassian__addCommentToJiraIssue`
-   - cloudId: `{{JIRA_HOST}}`
+   - cloudId: `<jira-host>`
    - issueIdOrKey: the task ID
    - contentFormat: `markdown`
 

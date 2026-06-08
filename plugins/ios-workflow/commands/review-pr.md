@@ -1,8 +1,10 @@
 # Code Review PR
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Review the pull request **$ARGUMENTS** and post inline comments using the authenticated GitHub user.
 
-**$ARGUMENTS** can be a branch name (e.g., `feature/{{TICKET_PREFIX}}-XXXX`) or a PR number (e.g., `4012`).
+**$ARGUMENTS** can be a branch name (e.g., `feature/<JIRA_KEY>-XXXX`) or a PR number (e.g., `4012`).
 
 ## Tone & Style
 

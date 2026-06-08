@@ -1,5 +1,7 @@
 # Apollo Migration Status
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Show the current Apollo removal migration progress.
 
 ## Steps
@@ -52,7 +54,7 @@ If any repos are in-progress, list them with their owner:
 Suggest the next 5 repositories to tackle, prioritizing:
 1. **Tier 1** (simplest) first
 2. Fewer consumers = easier migration
-3. Repos in `{{APP}}/Repositories/` before `{{APP}}/Modules/` (more standardized)
+3. Repos in `<scheme>/Repositories/` before `<scheme>/Modules/` (more standardized)
 
 ```
 ### Recommended Next

@@ -1,6 +1,8 @@
 # Create Pull Request
 
-You are helping to create a pull request following the {{APP}} iOS team's standard template.
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
+You are helping to create a pull request following the <scheme> iOS team's standard template.
 
 ## Task
 
@@ -53,7 +55,7 @@ Use this exact template when creating the PR with `gh pr create`:
 
 Follow this pattern for the title:
 ```
-[TYPE][{{TICKET_PREFIX}}-XXXX] Description
+[TYPE][<JIRA_KEY>-XXXX] Description
 ```
 
 Where TYPE is one of: BUILD, CI, DOCS, FEATURE, FIX, PERF, REFACTOR, STYLE, TEST
@@ -82,7 +84,7 @@ When a PR **only** changes documentation files (`.claude/**`, `docs/**`, `*.md`,
 
 **How:** Include `[skip ci]` at the end of the first line or in the commit body:
 ```
-[DOCS][{{TICKET_PREFIX}}-3271] Update create-tasks skill [skip ci]
+[DOCS][<JIRA_KEY>-3271] Update create-tasks skill [skip ci]
 ```
 
 **When NOT to skip:** If the PR touches ANY Swift, config, or build file — even alongside docs — do NOT add `[skip ci]`.

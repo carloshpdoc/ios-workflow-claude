@@ -1,5 +1,7 @@
 # Feature Flag Completion
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Post-removal documentation for feature flag cleanup **$ARGUMENTS**.
 
 This skill updates status.md, posts to Slack, and optionally updates Notion after a feature flag removal PR is merged.
@@ -48,7 +50,7 @@ Recently Removed:
 - <flag_name_2> — #<pr_number> — <date>
 ...
 
-:page_facing_up: Tracking: {{NOTION_FLAGS_TRACKER_URL}}
+:page_facing_up: Tracking: <notion-flags-tracker-url>
 ```
 
 ### 4. Update Notion (Optional)

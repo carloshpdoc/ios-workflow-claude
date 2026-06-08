@@ -1,0 +1,46 @@
+name: plugin validate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.claude-plugin/**'
+      - 'plugins/**'
+      - '.github/workflows/plugin-validate.yml'
+  pull_request:
+    paths:
+      - '.claude-plugin/**'
+      - 'plugins/**'
+      - '.github/workflows/plugin-validate.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate JSON manifests
+        run: |
+          for f in .claude-plugin/marketplace.json plugins/*/.claude-plugin/plugin.json; do
+            echo "Validating $f"
+            python3 -m json.tool "$f" > /dev/null
+          done
+
+      - name: Every marketplace plugin has a manifest
+        run: |
+          for p in plugins/*/; do
+            test -f "${p}.claude-plugin/plugin.json" || { echo "missing plugin.json in $p"; exit 1; }
+          done
+
+      - name: No leftover {{PLACEHOLDER}} tokens in plugins
+        run: |
+          if grep -rEn '\{\{[A-Z0-9_]+\}\}' plugins/; then
+            echo "Found template placeholders in plugins/ - plugins resolve values at runtime, not via templating."
+            exit 1
+          fi
+
+      - name: Verify no real-company fingerprints
+        run: |
+          # Sentinel check - these strings were leaked in the past. If any of them
+          # ever appears again in the repo, fail the build loudly.
+          ! grep -rinE "(AdView|PlaceActions|UserSessionManager|OnDemandInactivity|guide-destination|2c673f7f|6384c3cc|2e95de03|3425de03|RemoteConfigKeyDefaultValueFactory)" --exclude-dir=.git --exclude-dir=.github --exclude-dir=content .

@@ -1,13 +1,15 @@
 ---
 name: create-tasks
 description: >
-  Creates Jira tasks from meeting notes, specs, or feature descriptions for the {{APP}} project.
+  Creates Jira tasks from meeting notes, specs, or feature descriptions.
   Supports both iOS (Swift/SwiftUI) and Backend (Node.js/TypeScript) platforms.
   Use this skill whenever a user pastes meeting notes, a spec, a feature request, or any description of work to be planned.
   Triggers on: "create tasks", "break this into tickets", "plan this feature", "create Jira tickets", "turn this into tasks",
   or when a user pastes meeting notes or a feature spec and asks what to do with it. Always use this skill for task
   planning — even if the user doesn't say "Jira" or "tickets" explicitly.
 ---
+
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
  
 # Create Tasks from Meeting Notes / Specs
  
@@ -37,15 +39,15 @@ If ambiguous (e.g., meeting notes mention both platforms), ask the user which pl
  
 ## Jira Configuration (Shared)
  
-- **Project:** {{TICKET_PREFIX}}
+- **Project:** <JIRA_KEY>
 - **Issue type:** Task
 - **Story points field:** `customfield_10034`
 - **Allowed story point values:** 1, 2, 3 only
-- **Board:** https://{{JIRA_HOST}}/jira/software/c/projects/{{TICKET_PREFIX}}/boards/{{JIRA_BOARD_ID}}/backlog
+- **Board:** https://<jira-host>/jira/software/c/projects/<JIRA_KEY>/boards/<jira-board-id>/backlog
 - **Epic:** Link tasks to an epic via `"parent": "<EPIC-KEY>"` in `additional_fields`. Ask the user which epic to use if not specified.
 - **Assignee:** Ask the user who to assign tasks to before creating tickets. Use email or display name for the `assignee` field.
-- **Sprint:** Default to the current active sprint. Fetch via `mcp__mcp-atlassian__jira_get_sprints_from_board` (board ID `{{JIRA_BOARD_ID}}`, state `active`). Set via `"customfield_10020": <sprint_id>` in `additional_fields`. If no active sprint or the user specifies a different one, ask for input.
-- **Next sprint (for feature flag cleanup tickets):** Fetch via `mcp__mcp-atlassian__jira_get_sprints_from_board` (board ID `{{JIRA_BOARD_ID}}`, state `future`) and take the first result. If no future sprint exists yet, ask the user whether to create the cleanup ticket in the backlog (omit `customfield_10020`) or wait.
+- **Sprint:** Default to the current active sprint. Fetch via `mcp__mcp-atlassian__jira_get_sprints_from_board` (board ID `<jira-board-id>`, state `active`). Set via `"customfield_10020": <sprint_id>` in `additional_fields`. If no active sprint or the user specifies a different one, ask for input.
+- **Next sprint (for feature flag cleanup tickets):** Fetch via `mcp__mcp-atlassian__jira_get_sprints_from_board` (board ID `<jira-board-id>`, state `future`) and take the first result. If no future sprint exists yet, ask the user whether to create the cleanup ticket in the backlog (omit `customfield_10020`) or wait.
 ---
  
 ## Platform-Specific Configuration
@@ -144,7 +146,7 @@ If ambiguous (e.g., meeting notes mention both platforms), ask the user which pl
 14. **Ask for confirmation before creating any Jira tickets.** Confirm both the current-sprint plan and the next-sprint cleanup tickets.
 ### Phase 5: Create Jira Tickets
  
-15. Once confirmed, create each Task in the {{TICKET_PREFIX}} project via the Atlassian MCP:
+15. Once confirmed, create each Task in the <JIRA_KEY> project via the Atlassian MCP:
     - **Summary:** `[FEATURE] <concise task description>`
     - **Description:** What to implement, which files to touch, which patterns to follow, key technical notes (include test requirements)
     - **Labels:** Per platform configuration above
@@ -158,9 +160,9 @@ If ambiguous (e.g., meeting notes mention both platforms), ask the user which pl
 ```
 | # | Task | SP | Sprint  | Key |
 |---|------|----|---------|-----|
-| 1 | ...  | 2  | current | {{TICKET_PREFIX}}-XXXX |
-| 2 | ...  | 3  | current | {{TICKET_PREFIX}}-XXXX |
-| 3 | Remove <flag> feature flag and keep <variant> flow | 1 | next    | {{TICKET_PREFIX}}-XXXX |
+| 1 | ...  | 2  | current | <JIRA_KEY>-XXXX |
+| 2 | ...  | 3  | current | <JIRA_KEY>-XXXX |
+| 3 | Remove <flag> feature flag and keep <variant> flow | 1 | next    | <JIRA_KEY>-XXXX |
 |   | **Total (current)** | **5** | | |
 |   | **Total (next)**    | **1** | | |
 ```
@@ -175,7 +177,7 @@ If ambiguous (e.g., meeting notes mention both platforms), ask the user which pl
 
 ```
 Projects/
-  App/{{APP}}/         → Main app target
+  App/<scheme>/         → Main app target
     Modules/           → Feature modules
   UIComponents/        → Reusable UI components (design system)
   SharedModels/        → Shared data models across modules
@@ -190,7 +192,7 @@ Projects/
 **Data pipeline:** GraphQL query → Response model → Mapper → Repository → ViewModel → View
 
 **Key conventions (customize per project):**
-- Fonts: `{{FONT_SCALE_TYPE}}` tokens only — no `Font.custom(...)`
+- Fonts: `<font-scale-tokens>` tokens only — no `Font.custom(...)`
 - Colors: design-system color tokens only — no hardcoded hex
 - Strings: localization module only — no hardcoded user-facing strings
 - Tests: mandatory for every feature
@@ -292,22 +294,22 @@ Do not ask about whether the cleanup ticket should exist — it is mandatory.
  
 | # | Task | SP | Key |
 |---|------|-----|-----|
-| 1 | Implement new editorialFeedItemsWithShortcuts query and response models | 3 | {{TICKET_PREFIX}}-XXXX |
-| 2 | Change feed container from HStack to horizontal ScrollView | 1 | {{TICKET_PREFIX}}-XXXX |
-| 3 | Decode new response into dynamic FeedShortcuts buttons | 3 | {{TICKET_PREFIX}}-XXXX |
-| 4 | Rename CategoryButton to FeedShortcutsButton | 1 | {{TICKET_PREFIX}}-XXXX |
-| 5 | Remove hardcoded NEW tag code | 2 | {{TICKET_PREFIX}}-XXXX |
+| 1 | Implement new editorialFeedItemsWithShortcuts query and response models | 3 | <JIRA_KEY>-XXXX |
+| 2 | Change feed container from HStack to horizontal ScrollView | 1 | <JIRA_KEY>-XXXX |
+| 3 | Decode new response into dynamic FeedShortcuts buttons | 3 | <JIRA_KEY>-XXXX |
+| 4 | Rename CategoryButton to FeedShortcutsButton | 1 | <JIRA_KEY>-XXXX |
+| 5 | Remove hardcoded NEW tag code | 2 | <JIRA_KEY>-XXXX |
 | | **Total** | **10** | |
  
 ### Backend Example — "Add travel history export endpoint"
  
 | # | Task | SP | Key |
 |---|------|----|-----|
-| 1 | Add `exportedAt` field to `UserTravel` Mongoose model + migration | 1 | {{TICKET_PREFIX}}-XXXX |
-| 2 | Add `findExportableByUserId` to `userTravel.repository.ts` | 2 | {{TICKET_PREFIX}}-XXXX |
-| 3 | Implement `exportTravelHistory` in `userTravel.service.ts` with CSV serialization + unit tests | 3 | {{TICKET_PREFIX}}-XXXX |
-| 4 | Add `exportTravelHistory` mutation to `user-travel-api.ts` (typeDefs, resolver, Joi, shield) | 2 | {{TICKET_PREFIX}}-XXXX |
-| 5 | Remove legacy `travelDump` debug resolver | 1 | {{TICKET_PREFIX}}-XXXX |
+| 1 | Add `exportedAt` field to `UserTravel` Mongoose model + migration | 1 | <JIRA_KEY>-XXXX |
+| 2 | Add `findExportableByUserId` to `userTravel.repository.ts` | 2 | <JIRA_KEY>-XXXX |
+| 3 | Implement `exportTravelHistory` in `userTravel.service.ts` with CSV serialization + unit tests | 3 | <JIRA_KEY>-XXXX |
+| 4 | Add `exportTravelHistory` mutation to `user-travel-api.ts` (typeDefs, resolver, Joi, shield) | 2 | <JIRA_KEY>-XXXX |
+| 5 | Remove legacy `travelDump` debug resolver | 1 | <JIRA_KEY>-XXXX |
 | | **Total** | **9** | |
 
 ### iOS Example with Feature Flag — "A/B test new editorial feed card layout"
@@ -316,10 +318,10 @@ The implementation introduces a `editorial_card_v2_enabled` flag. The flag setup
 
 | # | Task | SP | Sprint  | Key |
 |---|------|-----|---------|------|
-| 1 | Build EditorialFeedCardV2 component from Figma | 3 | current | {{TICKET_PREFIX}}-XXXX |
-| 2 | Gate EditorialFeedItem behind `editorial_card_v2_enabled` flag (add flag entry + branch rendering) | 2 | current | {{TICKET_PREFIX}}-XXXX |
-| 3 | Add analytics events for V2 card impression/tap | 2 | current | {{TICKET_PREFIX}}-XXXX |
-| 4 | Remove `editorial_card_v2_enabled` flag and keep V2 flow (delete legacy `EditorialFeedCard`, remove flag entry, drop dead-flow tests) | 1 | next    | {{TICKET_PREFIX}}-XXXX |
+| 1 | Build EditorialFeedCardV2 component from Figma | 3 | current | <JIRA_KEY>-XXXX |
+| 2 | Gate EditorialFeedItem behind `editorial_card_v2_enabled` flag (add flag entry + branch rendering) | 2 | current | <JIRA_KEY>-XXXX |
+| 3 | Add analytics events for V2 card impression/tap | 2 | current | <JIRA_KEY>-XXXX |
+| 4 | Remove `editorial_card_v2_enabled` flag and keep V2 flow (delete legacy `EditorialFeedCard`, remove flag entry, drop dead-flow tests) | 1 | next    | <JIRA_KEY>-XXXX |
 | | **Total (current)** | **7** | | |
 | | **Total (next)**    | **1** | | |
  

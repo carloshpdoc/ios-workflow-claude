@@ -1,0 +1,13 @@
+{
+  "name": "xcode-build-suite",
+  "version": "0.2.0",
+  "description": "End-to-end Xcode build-time optimization: benchmark, analyze (compile/project/SPM), recommend, apply with approval, then re-benchmark.",
+  "author": {
+    "name": "Carloshperc",
+    "email": "carloshenrique.pdoc@gmail.com"
+  },
+  "homepage": "https://github.com/carloshpdoc/ios-workflow-claude",
+  "repository": "https://github.com/carloshpdoc/ios-workflow-claude",
+  "license": "Apache-2.0",
+  "keywords": ["xcode", "build", "performance", "swift", "spm", "ios"]
+}

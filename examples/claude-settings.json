@@ -9,9 +9,10 @@
       }
     }
   },
-  "_comment_2": "Pin specific plugins to be enabled by default for everyone on the project. Comment out the ones you don't want. The placeholder-heavy `ios-workflow` plugin only works well after running bootstrap.sh — recommend keeping it OFF here and installing via bootstrap.sh instead.",
+  "_comment_2": "Pin specific plugins to be enabled by default for everyone on the project. Comment out the ones you don't want. All three work with no per-project setup - they resolve project-specific values at runtime.",
   "enabledPlugins": {
     "xcode-build-suite@carloshpdoc-plugins": true,
+    "ios-workflow@carloshpdoc-plugins": true,
     "claude-utilities@carloshpdoc-plugins": true
   }
 }

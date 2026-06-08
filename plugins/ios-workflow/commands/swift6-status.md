@@ -1,5 +1,7 @@
 # Swift 6 Migration Status
 
+> **Project context:** Values in angle brackets below (e.g. `<scheme>`, `<JIRA_KEY>`, `<flag-key-enum>`) are resolved at runtime — detect them from the project (`xcodebuild -list -json` for the scheme, `git`/`gh` for repo & owner, the branch name for the Jira key, a codebase search for flag/font files), or ask if they cannot be inferred. This plugin ships no per-project config.
+
 Show the current Swift 6 migration progress across all blocker categories.
 
 ## Steps
@@ -14,16 +16,16 @@ Run a quick grep to verify counts against the actual codebase:
 
 ```bash
 # Current @MainActor coverage on ViewModels
-grep -r "@MainActor" {{APP}}/Modules --include="*ViewModel*.swift" -l | wc -l
+grep -r "@MainActor" <scheme>/Modules --include="*ViewModel*.swift" -l | wc -l
 
 # Remaining DispatchQueue.main.async calls
-grep -r "DispatchQueue.main.async" {{APP}}/ --include="*.swift" -l | wc -l
+grep -r "DispatchQueue.main.async" <scheme>/ --include="*.swift" -l | wc -l
 
 # Remaining completion handlers
-grep -r "completion:" {{APP}}/ --include="*.swift" -l | wc -l
+grep -r "completion:" <scheme>/ --include="*.swift" -l | wc -l
 
 # Singletons
-grep -r "static let shared\|static var shared" {{APP}}/ --include="*.swift" | wc -l
+grep -r "static let shared\|static var shared" <scheme>/ --include="*.swift" | wc -l
 ```
 
 Compare live counts against the tracking file. Flag discrepancies if any.
@@ -83,6 +85,6 @@ Display the external dependency blockers table from the status file.
 ## Notes
 
 - Status file: `docs/swift6-migration-status.md`
-- Analysis doc: [Notion — Swift 6 Migration]({{NOTION_SWIFT6_PAGE_URL}})
+- Analysis doc: [Notion — Swift 6 Migration](<notion-swift6-tracker-url>)
 - Always verify live counts against tracked counts
 - When counts diverge significantly, update the status file
