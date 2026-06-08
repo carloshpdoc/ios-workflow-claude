@@ -8,18 +8,33 @@
   "plugins": [
     {
       "name": "xcode-build-suite",
-      "source": "./plugins/xcode-build-suite",
-      "category": "ios"
+      "category": "ios",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/carloshpdoc/ios-workflow-claude.git",
+        "path": "plugins/xcode-build-suite",
+        "ref": "main"
+      }
     },
     {
       "name": "ios-workflow",
-      "source": "./plugins/ios-workflow",
-      "category": "ios"
+      "category": "ios",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/carloshpdoc/ios-workflow-claude.git",
+        "path": "plugins/ios-workflow",
+        "ref": "main"
+      }
     },
     {
       "name": "claude-utilities",
-      "source": "./plugins/claude-utilities",
-      "category": "productivity"
+      "category": "productivity",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/carloshpdoc/ios-workflow-claude.git",
+        "path": "plugins/claude-utilities",
+        "ref": "main"
+      }
     }
   ]
 }
